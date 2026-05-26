@@ -1,6 +1,6 @@
 ---
 name: skill-cleaner
-identifier: skill-cleaner
+identifier: claude-skill-cleaner
 description: Audit Claude Code skills and subagents — token cost, duplicates, outdated plugin versions, unused skills, and overly long descriptions. Use when trimming skill prompt budget, finding duplicate or unused skills, auditing plugin versions, or deciding which skills or plugins to remove.
 ---
 
