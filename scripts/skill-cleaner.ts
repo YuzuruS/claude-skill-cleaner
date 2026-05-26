@@ -1,7 +1,7 @@
 #!/usr/bin/env -S node --experimental-strip-types
-// claude-skill-cleaner — Claude Code のスキル/サブエージェントを棚卸しする読み取り専用 CLI。
-// 移植元: steipete/agent-scripts skills/skill-cleaner（Codex/OpenClaw 専用）。
-// 方針: トークンは相対比較（ceil(utf8_bytes/4) の概算）、提案のみ・自動削除なし。
+// claude-skill-cleaner — read-only audit of Claude Code skills & subagents.
+// Port of steipete/agent-scripts skills/skill-cleaner (Codex/OpenClaw only).
+// Approach: relative token comparison (approx ceil(utf8_bytes/4)); suggestions only, never deletes.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -50,7 +50,7 @@ Usage: node --experimental-strip-types scripts/skill-cleaner.ts [options]
   --show-budget         show a reference budget (approx, not authoritative)
   --context-tokens <n>  reference budget base (default 200000)
   --budget-percent <n>  reference budget percent (default 2)
-  --max-log-mb <n>      cap total log bytes read (default 400)`);
+  --max-log-mb <n>      cap total log bytes read (default 2000)`);
   process.exit(0);
 }
 
@@ -348,16 +348,19 @@ function scanUsage(skills: Skill[], logFiles: string[]): Map<string, Usage> {
   }
   return usage;
 }
-// 明示的な呼び出しのみを「使用」とみなす。mention/fileRead はログ内のスキル一覧（system-reminder）で
-// 誤検出しやすいため未使用判定には使わず、弱い参考シグナルとして併記するに留める。
+// Count only explicit invocations as "usage". mention/fileRead are noisy (a session's own
+// skill list in system-reminders pollutes them), so they never decide unused status — they
+// are reported as weak reference signals only.
 function invocationCount(u: Usage | undefined): number { return u ? u.skillTool + u.command : 0; }
 function weakRefs(u: Usage | undefined): number { return u ? u.fileRead + u.mention : 0; }
 
 // ---------- description suggestion ----------
-// 長い description は「先頭1文を残し、トリガー語の列挙などを削る」のが定石。
-// ルールベースの粗い言い換えは誤要約を招くため、事実に基づく先頭1文の保持を提案する。
+// For long descriptions, the usual fix is to keep the first sentence and drop trigger-word
+// enumerations. Rule-based paraphrasing risks misrepresenting the skill, so we just propose
+// keeping the factual first sentence.
 function suggestDescription(skill: Skill): string {
-  const m = skill.description.match(/^.*?[.。!?！？](?=\s|$)/);
+  // sentence terminators incl. full-width CJK punctuation for non-English descriptions
+  const m = skill.description.match(/^.*?[.!?\u3002\uff01\uff1f](?=\s|$)/);
   const first = (m ? m[0] : skill.description).trim();
   if (first.length > 0 && first.length < skill.description.length) return first;
   return skill.description.slice(0, 100).trim() + "…";
