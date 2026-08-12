@@ -1,3 +1,5 @@
+
+
 # claude-skill-cleaner
 
 Read-only audit CLI for **Claude Code** skills and subagents. It shows what is eating your
@@ -76,6 +78,8 @@ subagent_tokens (approx): 9,050
 | `--include-disabled` | — | include inactive copies in sections |
 | `--no-agents` | — | skip subagent tally |
 | `--show-budget` | off | print a reference budget (approx, not authoritative) |
+| `--context-tokens <n>` | 200000 | reference budget base (`--show-budget` only) |
+| `--budget-percent <n>` | 2 | reference budget percent (`--show-budget` only) |
 | `--max-log-mb <n>` | 2000 | cap total log bytes read |
 
 ## How it works
